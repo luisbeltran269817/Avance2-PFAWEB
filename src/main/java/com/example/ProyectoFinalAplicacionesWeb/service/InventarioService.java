@@ -12,7 +12,6 @@ import com.example.ProyectoFinalAplicacionesWeb.model.Administrador;
 import com.example.ProyectoFinalAplicacionesWeb.model.AjusteInventario;
 import com.example.ProyectoFinalAplicacionesWeb.repository.AdministradorRepository;
 import com.example.ProyectoFinalAplicacionesWeb.repository.AjusteInventarioRepository;
-import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 
 @Service
@@ -31,9 +30,6 @@ public class InventarioService {
     // limites de stock, crítico 0 a 3, bajo 4 a 10, normal 11 o mas
     private static final int STOCK_CRITICO = 3;
     private static final int STOCK_BAJO = 10;
-
-    //id mock, en la bd inserté a un admin tambien, esto es temporal hasta que esté listo el login
-    private static final Long ID_ADMIN_TEMPORAL = 1L;
 
     public List<VarianteProducto> listarVariantes() {
         return varianteProductoRepository.findAll();
@@ -102,10 +98,13 @@ public class InventarioService {
     }
 
     //modifica la cantidad de stock y persiste el dato
-    @Transactional
-    public boolean registrarAjuste(Long idVariante, int cantidad, String motivo) {
+    public boolean registrarAjuste(Long idVariante, int cantidad, String motivo, Long idAdmin) {
+        if (idAdmin == null) {
+            return false;
+        }
+
         VarianteProducto variante = varianteProductoRepository.findById(idVariante).orElse(null);
-        Administrador administrador = administradorRepository.findById(ID_ADMIN_TEMPORAL).orElse(null);
+        Administrador administrador = administradorRepository.findById(idAdmin).orElse(null);
 
         if (variante == null || administrador == null) {
             return false;

@@ -6,6 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ui.Model;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -37,6 +38,7 @@ public class AdminController {
         model.addAttribute("inventario", inventario);
         model.addAttribute("resumen", inventarioService.calcularResumen(inventario));
         model.addAttribute("pedidos", ordenService.listarPedidos());
+        model.addAttribute("resumenPedidos", ordenService.calcularResumen());
         return "modoAdministrador";
     }
 
@@ -77,17 +79,27 @@ public class AdminController {
 
     @GetMapping("/admin/variantes/nuevo")
     public String crearVarianteProducto(@RequestParam Long productoId, Model model) {
-        VarianteFormDTO form = new VarianteFormDTO();
-        form.setProductoId(productoId);
-        model.addAttribute("varianteForm", form);
+        if (!model.containsAttribute("varianteForm")) {
+            VarianteFormDTO form = new VarianteFormDTO();
+            form.setProductoId(productoId);
+            model.addAttribute("varianteForm", form);
+        }
         model.addAttribute("idiomas", idiomaService.listarIdiomas());
         return "añadirVarianteProducto";
     }
 
     @PostMapping("/admin/variantes/guardarVariante")
-    public String guardarVariante(@ModelAttribute("varianteForm") VarianteFormDTO form, Model model) {
+    public String guardarVariante(@ModelAttribute("varianteForm") VarianteFormDTO form, RedirectAttributes redirectAttributes) {
+        try {
             varianteProductoService.guardarVariante(form);
             return "redirect:/admin";
+
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("mensajeError", e.getMessage());
+            redirectAttributes.addFlashAttribute("varianteForm", form);
+
+            return "redirect:/admin/variantes/nuevo?productoId=" + form.getProductoId();
+        }
     }
 
     @GetMapping("/admin/productos/editar")
@@ -108,10 +120,12 @@ public class AdminController {
     @PostMapping("/admin/stock/{id}")
     public String guardarAjuste(@PathVariable Long id,
                                 @RequestParam("cantidad") int cantidad,
-                                @RequestParam("motivo") String motivo) {
-        boolean registrado = inventarioService.registrarAjuste(id, cantidad, motivo);
+                                @RequestParam("motivo") String motivo,
+                                HttpSession session) {
+        Long idAdmin = (Long) session.getAttribute("usuario_id");
+        boolean registrado = inventarioService.registrarAjuste(id, cantidad, motivo, idAdmin);
         if (!registrado) {
-            return "redirect:/admin/stock/" + id;
+            return "redirect:/admin/stock/" + id + "?error";
         }
         return "redirect:/admin";
     }
@@ -122,22 +136,35 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-     @GetMapping("/admin/editarCategoria")
-    public String editarCategorias() {
+    @GetMapping("/admin/editarCategoria")
+    public String editarCategorias(Model model) {
+        CategoriasFormDTO form = new CategoriasFormDTO();
+        form.setCategorias(categoriaService.listarCategorias());
+        model.addAttribute("categoriasForm", form);
         return "editarCategoria";
     }
 
     @PostMapping("/admin/editarCategoria")
-    public String guardarCategorias() {
-        //falta ponerle la logica de guardado
-        //solo redirige al admin dashboard por ahora
-        return "redirect:/admin";
+    public String guardarCategorias(@ModelAttribute("categoriasForm") CategoriasFormDTO form,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            categoriaService.guardarCambios(form);
+            redirectAttributes.addFlashAttribute("exito", "Categorías guardadas");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/editarCategoria";
     }
 
     @PostMapping("/admin/editarCategoria/{id}/eliminar")
-    public String eliminarCategoria(@PathVariable Long id) {
-        //falta ponerle la logica de eliminado
-        return "redirect:/admin/categorias";
+    public String eliminarCategoria(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            categoriaService.eliminarCategoria(id);
+            redirectAttributes.addFlashAttribute("exito", "Categoría eliminada");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/editarCategoria";
     }
 
     @GetMapping("/admin/productos/{id}/editar")
@@ -157,3 +184,4 @@ public class AdminController {
         return "redirect:/admin";
     }
 }
+
