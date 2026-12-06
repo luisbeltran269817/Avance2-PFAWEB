@@ -393,6 +393,11 @@ input[type="tel"]
     }
 }
 
+.carrito-vacio {
+    font-size: 2rem;
+    color: darkgray;
+}
+
 .resumenCompra-card {
     gap: 15px;
     display: grid;
