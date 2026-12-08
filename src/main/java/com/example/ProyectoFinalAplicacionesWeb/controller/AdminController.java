@@ -183,5 +183,37 @@ public class AdminController {
         productoService.actualizarProducto(id, productoEdicionDTO);
         return "redirect:/admin";
     }
+
+    //cosas para idiomas
+    @GetMapping("/admin/editarIdioma")
+    public String editarIdioma(Model model) {
+        IdiomasFormDTO form = new IdiomasFormDTO();
+        form.setIdiomas(idiomaService.listarIdiomas());
+        model.addAttribute("idiomasForm", form);
+        return "editarIdioma";
+    }
+
+    @PostMapping("/admin/editarIdioma")
+    public String guardarIdioma(@ModelAttribute("idiomasForm") IdiomasFormDTO form,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            idiomaService.guardarCambios(form);
+            redirectAttributes.addFlashAttribute("exito", "Idiomas guardados");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/editarIdioma";
+    }
+
+    @PostMapping("/admin/editarIdioma/{id}/eliminar")
+    public String eliminarIdioma(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            idiomaService.eliminarIdioma(id);
+            redirectAttributes.addFlashAttribute("exito", "Idioma eliminado");
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin/editarIdioma";
+    }
 }
 
